@@ -1,10 +1,13 @@
-// /sw.js - v7.0.1rev6
-const CACHE_NAME = 'boxing-timer-v7.0.1rev6';
+// /sw.js - v7.0.1rev7
+const CACHE_NAME = 'boxing-timer-v7.0.1rev7';
 
-const ASSETS = [
+const CORE_ASSETS = [
   './',
-  './index.html',
-  './tutorial.html',   // <-- nuovo file
+  './index.html'
+];
+
+const OPTIONAL_ASSETS = [
+  './tutorial.html',
   './icon.png',
   './maskable_icon_x192.png',
   './maskable_icon_x512.png',
@@ -13,7 +16,12 @@ const ASSETS = [
 
 self.addEventListener('install', e => {
   e.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then(async cache => {
+      await cache.addAll(CORE_ASSETS);
+      await Promise.allSettled(
+        OPTIONAL_ASSETS.map(url => cache.add(url))
+      );
+    })
   );
 });
 
@@ -31,6 +39,7 @@ self.addEventListener('activate', e => {
   );
   self.clients.claim();
 });
+
 self.addEventListener('message', e => {
   if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
@@ -39,6 +48,13 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (url.pathname.includes('manifest.json')) return;
   e.respondWith(
-    caches.match(e.request).then(response => response || fetch(e.request))
+    caches.match(e.request, { ignoreSearch: true }).then(response => {
+      if (response) return response;
+      return fetch(e.request).catch(() => {
+        if (e.request.mode === 'navigate') {
+          return caches.match('./index.html');
+        }
+      });
+    })
   );
 });
