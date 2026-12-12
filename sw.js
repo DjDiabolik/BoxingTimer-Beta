@@ -1,5 +1,5 @@
-// /sw.js - v7.0.1rev7
-const CACHE_NAME = 'boxing-timer-v7.0.1rev7';
+// /sw.js - v7.0.1rev8
+const CACHE_NAME = 'boxing-timer-v7.0.1rev8';
 
 const CORE_ASSETS = [
   './',
