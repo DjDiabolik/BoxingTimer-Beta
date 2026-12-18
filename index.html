@@ -1,14 +1,14 @@
-<!-- BOXING TIMER v7.0.1rev8 (Tutte le impostazioni del Laboratorio ora sono scollegate dal caricamento dei preset) -->
+<!-- BOXING TIMER v7.0.1rev9 (Tutte le impostazioni del Laboratorio ora sono scollegate dal caricamento dei preset) -->
 <!DOCTYPE html>
 <html lang="it">
     <head>
         <meta charset="UTF-8" />
-        <link rel="manifest" href="./manifest.json?v=7.0.1rev8" />
+        <link rel="manifest" href="./manifest.json?v=7.0.1rev9" />
         <link rel="icon" type="image/png" href="./maskable_icon_x192.png" />
         <meta
             name="viewport"
             content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-        <title>BOXING TIMER v7.0.1rev8</title>
+        <title>BOXING TIMER v7.0.1rev9</title>
 
         <style>
             :root {
@@ -639,7 +639,7 @@
                 <div id="section-presets" class="setting-section">
                     <div
                         style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px">
-                        <h3 style="margin: 0">PRESET ALLENAMENTO (v7.0.1rev8)</h3>
+                        <h3 style="margin: 0">PRESET ALLENAMENTO (v7.0.1rev9)</h3>
                         <button
                             id="btn-refresh-app"
                             onclick="triggerUpdate()"
@@ -1841,15 +1841,23 @@ function calculateTotals() {
                         }
 
                         if (imported.exportType === 'FULL_BACKUP') {
-                            if (!imported.presets || typeof imported.presets !== 'object' || !isValidConfig(imported.config)) {
+                            if (!imported.presets || typeof imported.presets !== 'object' || Array.isArray(imported.presets) || !isValidConfig(imported.config)) {
                                 throw new Error('Backup incompleto o corrotto');
                             }
                             const mode = confirm(
                                 'Backup Completo rilevato.\n\nPremi OK per SOVRASCRIVERE tutti i preset correnti.\nPremi ANNULLA per AGGIUNGERE i nuovi preset alla lista attuale.'
                             );
                             if (mode) {
-                                presets = imported.presets;
-                                config = imported.config;
+                                const validPresets = {};
+                                Object.keys(imported.presets).forEach((k) => {
+                                    if (isValidConfig(imported.presets[k])) {
+                                        validPresets[k] = imported.presets[k];
+                                    }
+                                });
+                                presets = validPresets;
+                                // Ignora le impostazioni del laboratorio (volumi, suoni, colori) salvate nel backup
+                                // config = imported.config;
+                                config.phases = imported.config.phases;
                                 state.lastLoadedPreset = null;
                                 state.presetDirty = false;
                             } else {
@@ -1888,14 +1896,18 @@ function calculateTotals() {
                             presets[finalName] = imported.config;
                             alert(`Preset "${finalName}" importato correttamente.`);
                         } else {
-                            if (!imported.presets || typeof imported.presets !== 'object') {
+                            if (!imported.presets || typeof imported.presets !== 'object' || Array.isArray(imported.presets)) {
                                 throw new Error('Struttura non riconosciuta');
                             }
-                            Object.assign(presets, imported.presets);
+                            Object.keys(imported.presets).forEach((k) => {
+                                if (isValidConfig(imported.presets[k])) {
+                                    presets[k] = imported.presets[k];
+                                }
+                            });
                         }
                         upgradeData();
-                        applyThemeToCSS();
-                        updateLabUI();
+                        // applyThemeToCSS();
+                        // updateLabUI();
                         save(true);
                         renderPhases();
                         renderPresets();
